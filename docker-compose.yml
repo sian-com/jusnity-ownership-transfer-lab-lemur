@@ -1,4 +1,4 @@
-name: jusnity-ownership-transfer-lab
+name: jusnity-ownership-transfer-lab-main
 
 services:
   db:
@@ -66,7 +66,8 @@ services:
 
 networks:
   edge: {}
-  # 外へ出られないネットワーク。portal・netsim・db はここだけにつなぐ
+  # インターネットや LAN への経路が無いネットワーク。portal・netsim・db はここだけにつなぐ。
+  # Linux では、ゲートウェイの IP を通じて演習端末自身の待ち受けへ届く場合がある
   inner:
     internal: true
 
