@@ -69,7 +69,7 @@ portal
       └ 初めて来た利用者を、有効の状態で登録する（層3の欠陥）
 ```
 
-`inner` には、インターネットや LAN への経路がありません。ただし Linux では、`inner` のコンテナから、ネットワークのゲートウェイの IP を通じて、演習端末自身の待ち受け（`0.0.0.0` で待ち受けるサービスなど）へ届く場合があります（[Docker の公式文書](https://docs.docker.com/reference/cli/docker/network/create/#network-internal-mode---internal)）。修正前の台帳は利用者が渡した URL へそのまま接続するので、そうした待ち受けも接続先になり得ます。
+`inner` には、インターネットや LAN への経路がありません。ただし Linux では、`inner` のコンテナから、ネットワークのゲートウェイの IP を通じて、演習端末自身の待ち受け（`0.0.0.0` で待ち受けるサービスなど）へ届く場合があります（[Docker の公式文書](https://docs.docker.com/reference/cli/docker/network/create/#internal)）。修正前の台帳は利用者が渡した URL へそのまま接続するので、そうした待ち受けも接続先になり得ます。
 
 架空データ：
 
