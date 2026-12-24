@@ -1,0 +1,74 @@
+name: jusnity-ownership-transfer-lab
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: lab_ledger
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: lab_pg_root_demo_pass_change_me
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+      - ledger-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d lab_ledger"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    networks: [inner]
+
+  portal:
+    build: ./app
+    command: ["uvicorn", "portal:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+    environment:
+      DATABASE_URL: postgresql://ledger_app:ledger_app_demo_pass@db:5432/lab_ledger
+      # 運用で使うと決めた、発行元のディレクトリの接続先（スキーム・ホスト・ポート。カンマ区切り）
+      APPROVED_DIRECTORIES: http://ca-directory:8000,http://ca-directory-staging:8000
+      LAB_MEMBER_A_TOKEN: ${LAB_MEMBER_A_TOKEN:-lab-member-a-demo-token}
+      LAB_MEMBER_B_TOKEN: ${LAB_MEMBER_B_TOKEN:-lab-member-b-demo-token}
+      LAB_OPERATOR_TOKEN: ${LAB_OPERATOR_TOKEN:-lab-operator-demo-token}
+      LAB_IDP_KEY: ${LAB_IDP_KEY:-lab-idp-demo-signing-key}
+    depends_on:
+      db:
+        condition: service_healthy
+      netsim:
+        condition: service_started
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [inner]
+
+  # 模擬の接続先。発行元のディレクトリと、社内の別のサービスの役を1つで演じる。
+  # 8000 がその役、9000 は 8000 に届いた要求の受信記録
+  netsim:
+    build: ./app
+    command: ["python", "netsim.py"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks:
+      inner:
+        aliases:
+          - ca-directory
+          - ca-directory-staging
+          - status-board
+          - ca-directory.status-board
+
+  # 入口の中継。ホストへポートを出すのはここだけ
+  gate:
+    build: ./app
+    command: ["python", "gate.py"]
+    depends_on: [portal, netsim]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    ports:
+      - "127.0.0.1:${LAB_PORT:-49700}:8000"
+      - "127.0.0.1:${LAB_NETSIM_PORT:-49701}:9000"
+    networks: [edge, inner]
+
+networks:
+  edge: {}
+  # 外へ出られないネットワーク。portal・netsim・db はここだけにつなぐ
+  inner:
+    internal: true
+
+volumes:
+  ledger-data: {}
